@@ -983,13 +983,13 @@ async function applyIndustry(industry, targetWorkspaceId) {
             const ct = contacts[i];
             await c.query(`
               INSERT INTO ${dbSchema}.person (
-                id, "nameFirstName", "nameLastName", "emailsPrimaryEmail", "phonesPrimaryPhoneNumber", "jobTitle", city, "companyId",
+                id, "nameFirstName", "nameLastName", "emailsPrimaryEmail", "phonesPrimaryPhoneNumber", "jobTitle", "companyId",
                 position, "createdByName", "updatedByName", "createdBySource", "updatedBySource", "createdAt", "updatedAt"
               ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8,
-                $9, 'System', 'System', 'MANUAL', 'MANUAL', NOW(), NOW()
+                $1, $2, $3, $4, $5, $6, $7,
+                $8, 'System', 'System', 'MANUAL', 'MANUAL', NOW(), NOW()
               );
-            `, [ct.id, ct.first, ct.last, ct.email, ct.phone, ct.title, ct.city, ct.compId, i]);
+            `, [ct.id, ct.first, ct.last, ct.email, ct.phone, ct.title, ct.compId, i]);
           }
 
           // C. Leads (note) - 8 Leads
@@ -1008,7 +1008,7 @@ async function applyIndustry(industry, targetWorkspaceId) {
             const ld = leads[i];
             await c.query(`
               INSERT INTO ${dbSchema}.note (
-                id, title, body,
+                id, title, "bodyV2Markdown",
                 position, "createdByName", "updatedByName", "createdBySource", "updatedBySource", "createdAt", "updatedAt"
               ) VALUES (
                 $1, $2, $3,
@@ -1033,13 +1033,13 @@ async function applyIndustry(industry, targetWorkspaceId) {
             const opp = opportunities[i];
             await c.query(`
               INSERT INTO ${dbSchema}.opportunity (
-                id, name, amount, stage, "closeDate", "companyId", "pointOfContactId",
+                id, name, "amountAmountMicros", "amountCurrencyCode", stage, "closeDate", "companyId", "pointOfContactId",
                 position, "createdByName", "updatedByName", "createdBySource", "updatedBySource", "createdAt", "updatedAt"
               ) VALUES (
-                $1, $2, $3, $4, NOW() + interval '30 days', $5, $6,
+                $1, $2, $3, 'USD', $4, NOW() + interval '30 days', $5, $6,
                 $7, 'System', 'System', 'MANUAL', 'MANUAL', NOW(), NOW()
               );
-            `, [opp.id, opp.name, opp.amount, opp.stage, opp.compId, opp.pocId, i]);
+            `, [opp.id, opp.name, opp.amount * 1000000, opp.stage, opp.compId, opp.pocId, i]);
           }
 
           // E. Tasks (task) - 8 Tasks
@@ -1058,13 +1058,13 @@ async function applyIndustry(industry, targetWorkspaceId) {
             const tk = tasks[i];
             await c.query(`
               INSERT INTO ${dbSchema}.task (
-                id, title, status, "dueAt",
+                id, title, status, "dueAt", "bodyV2Markdown",
                 position, "createdByName", "updatedByName", "createdBySource", "updatedBySource", "createdAt", "updatedAt"
               ) VALUES (
-                $1, $2, $3, NOW() + interval '3 days',
-                $4, 'System', 'System', 'MANUAL', 'MANUAL', NOW(), NOW()
+                $1, $2, $3, NOW() + interval '3 days', $4,
+                $5, 'System', 'System', 'MANUAL', 'MANUAL', NOW(), NOW()
               );
-            `, [tk.id, tk.title, tk.status, i]);
+            `, [tk.id, tk.title, tk.status, tk.title, i]);
           }
 
           console.log(`Successfully purged SaaS demo data and seeded Pure Standard CRM records into ${dbSchema}!`);

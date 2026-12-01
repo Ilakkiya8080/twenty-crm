@@ -9,6 +9,7 @@ services:
       - ./provision-complete-realestate-workspace.cjs:/app/provision-complete-realestate-workspace.cjs
       - ./provision-complete-manufacturing-workspace.cjs:/app/provision-complete-manufacturing-workspace.cjs
       - ./provision-complete-healthcare-workspace.cjs:/app/provision-complete-healthcare-workspace.cjs
+      - ./provision-complete-other-workspace.cjs:/app/provision-complete-other-workspace.cjs
       - ./apply-industry-logic.cjs:/app/apply-industry-logic.cjs
       - ./patch-main.js:/app/patch-main.js
       - ./test-manufacturing-crm.cjs:/app/test-manufacturing-crm.cjs
@@ -82,6 +83,7 @@ services:
       - ./provision-complete-realestate-workspace.cjs:/app/provision-complete-realestate-workspace.cjs
       - ./provision-complete-manufacturing-workspace.cjs:/app/provision-complete-manufacturing-workspace.cjs
       - ./provision-complete-healthcare-workspace.cjs:/app/provision-complete-healthcare-workspace.cjs
+      - ./provision-complete-other-workspace.cjs:/app/provision-complete-other-workspace.cjs
       - ./apply-industry-logic.cjs:/app/apply-industry-logic.cjs
     command: [ "yarn", "worker:prod" ]
     environment:

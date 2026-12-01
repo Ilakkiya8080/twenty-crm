@@ -40,6 +40,13 @@ try {
                 res.json({ success: true, industry, result, message: 'Successfully applied Healthcare CRM template' });
                 return;
             }
+            if (industry === 'others' || industry === 'cars') {
+                try { delete require.cache[require.resolve('/app/provision-complete-other-workspace.cjs')]; } catch(e){}
+                const { provisionOtherModules } = require('/app/provision-complete-other-workspace.cjs');
+                const result = await provisionOtherModules(app, workspaceId, { isOnboardingTemplate: true });
+                res.json({ success: true, industry, result, message: 'Successfully applied Other CRM template' });
+                return;
+            }
             try { delete require.cache[require.resolve('/app/apply-industry-logic.cjs')]; } catch(e){}
             try { delete require.cache[require.resolve('/app/provision-complete-realestate-workspace.cjs')]; } catch(e){}
             const { applyIndustry } = require('/app/apply-industry-logic.cjs');
@@ -91,6 +98,21 @@ try {
             return;
         } catch (err) {
             console.error('[API] Error provisioning Manufacturing CRM:', err);
+            res.status(500).json({ success: false, error: err.message });
+        }
+    });
+    app.getHttpAdapter().getInstance().post('/api/other/provision', async (req, res) => {
+        const workspaceId = req.body?.workspaceId;
+        const isOnboardingTemplate = req.body?.isOnboardingTemplate !== false;
+        console.log('[API] /api/other/provision called with workspaceId:', workspaceId, 'isOnboardingTemplate:', isOnboardingTemplate);
+        try {
+            try { delete require.cache[require.resolve('/app/provision-complete-other-workspace.cjs')]; } catch(e){}
+            const { provisionOtherModules } = require('/app/provision-complete-other-workspace.cjs');
+            const result = await provisionOtherModules(app, workspaceId, { isOnboardingTemplate });
+            res.json({ success: true, result });
+            return;
+        } catch (err) {
+            console.error('[API] Error provisioning Other CRM:', err);
             res.status(500).json({ success: false, error: err.message });
         }
     });
