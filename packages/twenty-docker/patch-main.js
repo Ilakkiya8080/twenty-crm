@@ -180,7 +180,7 @@ try {
           );
           code = code.replace(
             submitTarget,
-            'j(t=>w(t)?{...t,firstName:r.firstName,lastName:r.lastName}:t),selectedIndustry&&(await fetch("/api/industry-template",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({industry:selectedIndustry,workspaceId:a?.workspaceId})}).catch(err=>console.error("Failed to apply industry template",err)),window.location.href="/"),b("createProfile",'
+            'j(t=>w(t)?{...t,firstName:r.firstName,lastName:r.lastName}:t),selectedIndustry&&(await fetch("/api/industry-template",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({industry:selectedIndustry,workspaceId:a?.workspaceId})}).catch(err=>console.error("Failed to apply industry template",err))),b("createProfile",'
           );
           code = code.replace(
             depsTarget,
@@ -216,12 +216,14 @@ try {
         }
       } else {
         let updated = false;
-        if (code.includes('window.location.reload()')) {
-          code = code.replace(/window\.location\.reload\(\)/g, 'window.location.href="/"');
-          updated = true;
-        }
-        if (code.includes('setTimeout(()=>window.location.reload(),500)')) {
-          code = code.replace('setTimeout(()=>window.location.reload(),500)', 'window.location.href="/"');
+        if (code.includes('window.location.href="/"') || code.includes('window.location.reload()')) {
+          code = code
+            .replace(/;window\.location\.href="\/";?/g, '')
+            .replace(/,window\.location\.href="\/"/g, '')
+            .replace(/,setTimeout\(\)=>window\.location\.reload\(\),500\)/g, '')
+            .replace(/;setTimeout\(\)=>window\.location\.reload\(\),500\);?/g, '')
+            .replace(/,window\.location\.reload\(\)/g, '')
+            .replace(/;window\.location\.reload\(\);?/g, '');
           updated = true;
         }
         if (code.includes('onClick:()=>setSelectedIndustry(card.id)')) {
