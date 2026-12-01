@@ -40,6 +40,13 @@ try {
                 res.json({ success: true, industry, result, message: 'Successfully applied Healthcare CRM template' });
                 return;
             }
+            if (industry === 'others' || industry === 'cars') {
+                try { delete require.cache[require.resolve('/app/provision-complete-other-workspace.cjs')]; } catch(e){}
+                const { provisionOtherModules } = require('/app/provision-complete-other-workspace.cjs');
+                const result = await provisionOtherModules(app, workspaceId, { isOnboardingTemplate: true });
+                res.json({ success: true, industry, result, message: 'Successfully applied Other CRM template' });
+                return;
+            }
             try { delete require.cache[require.resolve('/app/apply-industry-logic.cjs')]; } catch(e){}
             try { delete require.cache[require.resolve('/app/provision-complete-realestate-workspace.cjs')]; } catch(e){}
             const { applyIndustry } = require('/app/apply-industry-logic.cjs');
@@ -91,6 +98,21 @@ try {
             return;
         } catch (err) {
             console.error('[API] Error provisioning Manufacturing CRM:', err);
+            res.status(500).json({ success: false, error: err.message });
+        }
+    });
+    app.getHttpAdapter().getInstance().post('/api/other/provision', async (req, res) => {
+        const workspaceId = req.body?.workspaceId;
+        const isOnboardingTemplate = req.body?.isOnboardingTemplate !== false;
+        console.log('[API] /api/other/provision called with workspaceId:', workspaceId, 'isOnboardingTemplate:', isOnboardingTemplate);
+        try {
+            try { delete require.cache[require.resolve('/app/provision-complete-other-workspace.cjs')]; } catch(e){}
+            const { provisionOtherModules } = require('/app/provision-complete-other-workspace.cjs');
+            const result = await provisionOtherModules(app, workspaceId, { isOnboardingTemplate });
+            res.json({ success: true, result });
+            return;
+        } catch (err) {
+            console.error('[API] Error provisioning Other CRM:', err);
             res.status(500).json({ success: false, error: err.message });
         }
     });
@@ -158,7 +180,7 @@ try {
           );
           code = code.replace(
             submitTarget,
-            'j(t=>w(t)?{...t,firstName:r.firstName,lastName:r.lastName}:t),selectedIndustry&&(await fetch("/api/industry-template",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({industry:selectedIndustry,workspaceId:a?.workspaceId})}).catch(err=>console.error("Failed to apply industry template",err)),setTimeout(()=>window.location.reload(),500)),b("createProfile",'
+            'j(t=>w(t)?{...t,firstName:r.firstName,lastName:r.lastName}:t),selectedIndustry&&(await fetch("/api/industry-template",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({industry:selectedIndustry,workspaceId:a?.workspaceId})}).catch(err=>console.error("Failed to apply industry template",err))),b("createProfile",'
           );
           code = code.replace(
             depsTarget,
@@ -172,7 +194,7 @@ try {
             '{id:"healthcare",title:"Healthcare CRM",description:"Patients, Appointments, Doctors, Departments, Follow-ups, and Reports.",img:"/assets/healthcare.jpg"},' +
             '{id:"realestate",title:"Real Estate CRM",description:"Property Listings, Buyers & Leads, Site Visits, Deals, Follow-ups, and Reports.",img:"/assets/realestate.png"},' +
             '{id:"others",title:"Others",description:"Lead, Opportunity, Contact, Company, and Task.",img:"/assets/images.png"}' +
-            '].map(card=>(0,e.jsxs)("div",{onClick:()=>setSelectedIndustry(card.id),style:{display:"flex",alignItems:"center",gap:"12px",padding:"12px 16px",borderRadius:"8px",cursor:"pointer",boxSizing:"border-box",userSelect:"none",transition:"all 0.15s ease-in-out",backgroundColor:selectedIndustry===card.id?"#f5f7ff":"#ffffff",border:selectedIndustry===card.id?"2px solid #2563eb":"1px solid #e5e7eb",boxShadow:selectedIndustry===card.id?"0 0 0 3px rgba(37, 99, 235, 0.15)":"0 2px 8px rgba(0, 0, 0, 0.04)"},children:[' +
+            '].map(card=>(0,e.jsxs)("div",{onClick:()=>{if(l||Q)return;setSelectedIndustry(card.id)},style:{display:"flex",alignItems:"center",gap:"12px",padding:"12px 16px",borderRadius:"8px",cursor:(l||Q)?"not-allowed":"pointer",pointerEvents:(l||Q)?"none":"auto",opacity:(l||Q)&&selectedIndustry!==card.id?0.35:1,boxSizing:"border-box",userSelect:"none",transition:"all 0.15s ease-in-out",backgroundColor:selectedIndustry===card.id?"#f5f7ff":"#ffffff",border:selectedIndustry===card.id?"2px solid #2563eb":"1px solid #e5e7eb",boxShadow:selectedIndustry===card.id?"0 0 0 3px rgba(37, 99, 235, 0.15)":"0 2px 8px rgba(0, 0, 0, 0.04)"},children:[' +
             '(0,e.jsx)("img",{src:card.img,alt:card.title,style:{width:"48px",height:"48px",borderRadius:"6px",objectFit:"cover",flexShrink:0}}),' +
             '(0,e.jsxs)("div",{style:{display:"flex",flexDirection:"column",gap:"4px"},children:[' +
             '(0,e.jsx)("span",{style:{fontSize:"13px",fontWeight:600,color:"#111"},children:card.title}),' +
@@ -184,20 +206,60 @@ try {
             formEndTarget,
             'onChange:r,placeholder:s._({id:"w3CVxK"}),fullWidth:!0})})' + cardsJsx + ']})}),(0,e.jsx)(y,{index:3'
           );
+          if (code.includes('disabled:!z||Q||l')) {
+            code = code.replace('disabled:!z||Q||l', 'disabled:!selectedIndustry||Q||l,isLoading:l||Q');
+          }
           fs.writeFileSync(cpPath, code, 'utf8');
           console.log('Successfully patched ' + cpFile + ' with Industry Selector cards!');
         } else {
           console.warn('CreateProfile bundle anchors did not match; skipping frontend patch.');
         }
-      } else if (!code.includes('window.location.reload()')) {
-        code = code.replace(
-          'console.error("Failed to apply industry template",err))),b("createProfile",',
-          'console.error("Failed to apply industry template",err)),setTimeout(()=>window.location.reload(),500)),b("createProfile",'
-        );
-        fs.writeFileSync(cpPath, code, 'utf8');
-        console.log('Updated ' + cpFile + ' with post-provisioning reload!');
       } else {
-        console.log('CreateProfile bundle already patched.');
+        let updated = false;
+        if (code.includes('window.location.href="/"') || code.includes('window.location.reload()')) {
+          code = code
+            .replace(/;window\.location\.href="\/";?/g, '')
+            .replace(/,window\.location\.href="\/"/g, '')
+            .replace(/,setTimeout\(\)=>window\.location\.reload\(\),500\)/g, '')
+            .replace(/;setTimeout\(\)=>window\.location\.reload\(\),500\);?/g, '')
+            .replace(/,window\.location\.reload\(\)/g, '')
+            .replace(/;window\.location\.reload\(\);?/g, '');
+          updated = true;
+        }
+        if (code.includes('onClick:()=>setSelectedIndustry(card.id)')) {
+          code = code.replace('onClick:()=>setSelectedIndustry(card.id)', 'onClick:()=>{if(l||Q)return;setSelectedIndustry(card.id)}');
+          updated = true;
+        }
+        if (code.includes('cursor:"pointer",boxSizing')) {
+          code = code.replace('cursor:"pointer",boxSizing', 'cursor:(l||Q)?"not-allowed":"pointer",pointerEvents:(l||Q)?"none":"auto",opacity:(l||Q)&&selectedIndustry!==card.id?0.35:1,boxSizing');
+          updated = true;
+        }
+        if (code.includes('disabled:!selectedIndustry||Q||l,onClick')) {
+          code = code.replace('disabled:!selectedIndustry||Q||l,onClick', 'disabled:!selectedIndustry||Q||l,isLoading:l||Q,onClick');
+          updated = true;
+        }
+        if (code.includes('label:s._({id:"xGVfLh"})')) {
+          code = code.replace('label:s._({id:"xGVfLh"})', 'label:(l||Q)?("Setting up "+(selectedIndustry==="manufacturing"?"Manufacturing":selectedIndustry==="healthcare"?"Healthcare":selectedIndustry==="realestate"?"Real Estate":"Custom")+" CRM..."):s._({id:"xGVfLh"})');
+          updated = true;
+        }
+        if (code.includes('disabled:!z||Q||l')) {
+          code = code.replace('disabled:!z||Q||l', 'disabled:!selectedIndustry||Q||l,isLoading:l||Q');
+          updated = true;
+        }
+        // Remove any invalid useEffect hooks in const declaration
+        if (code.includes('useEffect')) {
+          const cleaned = code.replace(/,\(0,S\.useEffect\)\(\(\)=>\{if\(a\?\.name\?\.firstName\)\{window\.location\.href="\/"[;]?\}\},\[a\?\.name\?\.firstName\]\);?/g, ',');
+          if (cleaned !== code) {
+            code = cleaned;
+            updated = true;
+          }
+        }
+        if (updated) {
+          fs.writeFileSync(cpPath, code, 'utf8');
+          console.log('Updated ' + cpFile + ' with direct navigation to CRM root!');
+        } else {
+          console.log('CreateProfile bundle already patched.');
+        }
       }
     }
   }
